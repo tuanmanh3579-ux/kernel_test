@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Advanced Kernel Visualization</title>
+
+<style>
+
+:root{
+    --bg:#020617;
+    --panel:#0f172a;
+    --border:#1e293b;
+    --text:#f8fafc;
+    --muted:#94a3b8;
+    --green:#22c55e;
+    --blue:#3b82f6;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial;
+}
+
+body{
+
+    background:
+        radial-gradient(circle at top,
+        #0f172a,
+        #020617);
+
+    color:white;
+
+    padding:25px;
+
+}
+
+h1{
+
+    text-align:center;
+
+    font-size:42px;
+
+    margin-bottom:12px;
+
+}
+
+.subtitle{
+
+    text-align:center;
+
+    color:#94a3b8;
+
+    margin-bottom:30px;
+
+}
+
+.layout{
+
+    display:grid;
+
+    grid-template-columns:
+        1fr 420px 1fr;
+
+    gap:20px;
+
+}
+
+.card{
+
+    background:
+        rgba(15,23,42,0.96);
+
+    border:
+        1px solid #1e293b;
+
+    border-radius:22px;
+
+    padding:20px;
+
+}
+
+.card-title{
+
+    font-size:22px;
+
+    margin-bottom:16px;
+
+}
+
+.canvas-wrapper{
+
+    position:relative;
+
+    overflow:hidden;
+
+    border-radius:18px;
+
+}
+
+canvas{
+
+    width:100%;
+
+    display:block;
+
+    border-radius:18px;
+
+    border:2px solid #334155;
+
+    image-rendering:pixelated;
+
+}
+
+/* ===================== */
+/* DISAPPEAR CANVAS */
+/* ===================== */
+
+#disappearCanvas{
+
+    position:absolute;
+
+    inset:0;
+
+    width:100%;
+    height:100%;
+
+    pointer-events:none;
+
+    border-radius:18px;
+
+}
+
+/* ===================== */
+/* KERNEL OVERLAY */
+/* ===================== */
+
+.kernel-overlay{
+
+    position:absolute;
+
+    display:none;
+
+    pointer-events:none;
+
+    border:2px solid #22c55e;
+
+    background:
+        rgba(34,197,94,0.12);
+
+    box-shadow:
+        0 0 12px #22c55e;
+
+    z-index:20;
+
+}
+
+.kernel-overlay::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background-image:
+
+        linear-gradient(
+            to right,
+            rgba(255,255,255,0.8) 1px,
+            transparent 1px
+        ),
+
+        linear-gradient(
+            to bottom,
+            rgba(255,255,255,0.8) 1px,
+            transparent 1px
+        );
+
+    background-size:
+        33.333% 100%,
+        100% 33.333%;
+
+}
+
+.kernel-overlay::after{
+
+    content:"";
+
+    position:absolute;
+
+    left:33.333%;
+    top:33.333%;
+
+    width:33.333%;
+    height:33.333%;
+
+    background:
+        rgba(255,255,255,0.22);
+
+}
+
+/* ===================== */
+
+.output-overlay{
+
+    position:absolute;
+
+    width:18px;
+    height:18px;
+
+    border:3px solid red;
+
+    border-radius:4px;
+
+    display:none;
+
+    pointer-events:none;
+
+    box-shadow:
+        0 0 15px red;
+
+}
+
+input,
+select,
+button{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:14px;
+
+    margin-bottom:14px;
+
+    font-size:16px;
+
+}
+
+input,
+select{
+
+    background:#1e293b;
+
+    color:white;
+
+}
+
+button{
+
+    background:
+        linear-gradient(
+            135deg,
+            #2563eb,
+            #4f46e5
+        );
+
+    color:white;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+}
+
+.kernel-grid{
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(3,1fr);
+
+    gap:10px;
+
+    margin-top:15px;
+
+}
+
+.kernel-grid input{
+
+    text-align:center;
+
+    font-size:20px;
+
+}
+
+.info-box{
+
+    margin-top:16px;
+
+    background:#020617;
+
+    border:1px solid #1e293b;
+
+    border-radius:16px;
+
+    padding:16px;
+
+    line-height:1.8;
+
+}
+
+.calc-box{
+
+    margin-top:20px;
+
+    background:#020617;
+
+    border:1px solid #2563eb;
+
+    border-radius:18px;
+
+    padding:20px;
+
+}
+
+.calc-grid{
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(3,1fr);
+
+    gap:10px;
+
+}
+
+.calc-cell{
+
+    background:#1e293b;
+
+    padding:12px;
+
+    border-radius:14px;
+
+    text-align:center;
+
+}
+
+.pixel-value{
+
+    font-size:24px;
+
+    font-weight:bold;
+
+}
+
+.kernel-value{
+
+    margin-top:8px;
+
+    color:#38bdf8;
+
+}
+
+.calc-result{
+
+    margin-top:18px;
+
+    text-align:center;
+
+    font-size:42px;
+
+    color:#22c55e;
+
+    font-weight:bold;
+
+}
+
+@media(max-width:1300px){
+
+    .layout{
+        grid-template-columns:1fr;
+    }
+
+}
+
+</style>
+</head>
+<body>
+
+<h1>🔥 Image Kernel Test by Manh Tuan</h1>
+
+<p class="subtitle">
+Minh hoa cach kernel thao tac tren tung pixel cua anh, mot so kernel pho bien va tu tao kernel cua rieng ban.
+</p>
+
+<div class="layout">
+
+    <!-- LEFT -->
+
+    <div class="card">
+
+        <div class="card-title">
+            📷 Original Image (Disappearing)
+        </div>
+
+        <input type="file"
+               id="upload"
+               accept="image/*">
+
+        <div class="canvas-wrapper">
+
+            <!-- ORIGINAL -->
+            <canvas id="inputCanvas"></canvas>
+
+            <!-- DISAPPEARING -->
+            <canvas id="disappearCanvas"></canvas>
+
+            <!-- KERNEL -->
+            <div class="kernel-overlay"
+                 id="kernelOverlay"></div>
+
+        </div>
+
+        <div class="info-box"
+             id="pixelInfo">
+
+            Position: (-,-)
+            <br>
+            RGB: (-,-,-)
+
+        </div>
+
+    </div>
+
+    <!-- CENTER -->
+
+    <div class="card">
+
+        <div class="card-title">
+            🧮 Kernel Editor
+        </div>
+
+        <select id="presetSelect">
+
+            <option value="identity">Identity</option>
+            <option value="mean">Mean Blur</option>
+            <option value="gaussian">Gaussian Blur</option>
+            <option value="sharpen">Sharpen</option>
+            <option value="sobelx">Sobel X</option>
+            <option value="sobely">Sobel Y</option>
+            <option value="laplacian">Laplacian</option>
+            <option value="emboss">Emboss</option>
+
+        </select>
+
+        <div class="kernel-grid"
+             id="kernelGrid"></div>
+
+        <button id="applyBtn">
+            Apply Kernel
+        </button>
+
+        <div class="calc-box">
+
+            <div class="calc-grid"
+                 id="calcGrid"></div>
+
+            <div class="calc-result"
+                 id="calcResult">
+
+                = 0
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT -->
+
+    <div class="card">
+
+        <div class="card-title">
+            ✨ Progressive Kernel Output
+        </div>
+
+        <div class="canvas-wrapper">
+
+            <canvas id="progressCanvas"></canvas>
+
+            <div class="output-overlay"
+                 id="outputOverlay"></div>
+
+        </div>
+
+        <br>
+
+        <div class="card-title">
+            ✅ Final Output
+        </div>
+
+        <div class="canvas-wrapper">
+
+            <canvas id="outputCanvas"></canvas>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const inputCanvas =
+    document.getElementById('inputCanvas');
+
+const disappearCanvas =
+    document.getElementById('disappearCanvas');
+
+const outputCanvas =
+    document.getElementById('outputCanvas');
+
+const progressCanvas =
+    document.getElementById('progressCanvas');
+
+const ictx =
+    inputCanvas.getContext('2d');
+
+const dctx =
+    disappearCanvas.getContext('2d');
+
+const octx =
+    outputCanvas.getContext('2d');
+
+const pctx =
+    progressCanvas.getContext('2d');
+
+const kernelOverlay =
+    document.getElementById('kernelOverlay');
+
+const outputOverlay =
+    document.getElementById('outputOverlay');
+
+const pixelInfo =
+    document.getElementById('pixelInfo');
+
+const kernelGrid =
+    document.getElementById('kernelGrid');
+
+const calcGrid =
+    document.getElementById('calcGrid');
+
+const calcResult =
+    document.getElementById('calcResult');
+
+const upload =
+    document.getElementById('upload');
+
+const applyBtn =
+    document.getElementById('applyBtn');
+
+const presetSelect =
+    document.getElementById('presetSelect');
+
+let img = new Image();
+
+let progressiveImage = null;
+
+const presets = {
+
+    identity:[
+        [0,0,0],
+        [0,1,0],
+        [0,0,0]
+    ],
+
+    mean:[
+        [1/9,1/9,1/9],
+        [1/9,1/9,1/9],
+        [1/9,1/9,1/9]
+    ],
+
+    gaussian:[
+        [1/16,2/16,1/16],
+        [2/16,4/16,2/16],
+        [1/16,2/16,1/16]
+    ],
+
+    sharpen:[
+        [0,-1,0],
+        [-1,5,-1],
+        [0,-1,0]
+    ],
+
+    sobelx:[
+        [-1,0,1],
+        [-2,0,2],
+        [-1,0,1]
+    ],
+
+    sobely:[
+        [-1,-2,-1],
+        [0,0,0],
+        [1,2,1]
+    ],
+
+    laplacian:[
+        [0,-1,0],
+        [-1,4,-1],
+        [0,-1,0]
+    ],
+
+    emboss:[
+        [-2,-1,0],
+        [-1,1,1],
+        [0,1,2]
+    ]
+
+};
+
+function buildKernelEditor(){
+
+    for(let i=0;i<9;i++){
+
+        const input =
+            document.createElement('input');
+
+        input.type = 'number';
+
+        input.step = '0.1';
+
+        input.value =
+            i===4 ? 1 : 0;
+
+        kernelGrid.appendChild(input);
+
+    }
+
+}
+
+buildKernelEditor();
+
+function getKernel(){
+
+    const inputs =
+        [...kernelGrid.querySelectorAll('input')];
+
+    const values =
+        inputs.map(i=>parseFloat(i.value));
+
+    return [
+
+        values.slice(0,3),
+        values.slice(3,6),
+        values.slice(6,9)
+
+    ];
+
+}
+
+function loadPreset(name){
+
+    const matrix =
+        presets[name];
+
+    const inputs =
+        [...kernelGrid.querySelectorAll('input')];
+
+    let idx = 0;
+
+    for(let r=0;r<3;r++){
+
+        for(let c=0;c<3;c++){
+
+            inputs[idx].value =
+                matrix[r][c];
+
+            idx++;
+
+        }
+
+    }
+
+    applyKernel();
+
+}
+
+presetSelect.addEventListener(
+    'change',
+    ()=>loadPreset(presetSelect.value)
+);
+
+upload.addEventListener(
+'change',
+e=>{
+
+    const file =
+        e.target.files[0];
+
+    const reader =
+        new FileReader();
+
+    reader.onload =
+    function(event){
+
+        img.onload =
+        function(){
+
+            [
+                inputCanvas,
+                disappearCanvas,
+                outputCanvas,
+                progressCanvas
+            ].forEach(c=>{
+
+                c.width = img.width;
+                c.height = img.height;
+
+            });
+
+            ictx.drawImage(img,0,0);
+
+            resetDisappearCanvas();
+
+            applyKernel();
+
+        }
+
+        img.src =
+            event.target.result;
+
+    }
+
+    reader.readAsDataURL(file);
+
+});
+
+function resetDisappearCanvas(){
+
+    dctx.clearRect(
+        0,
+        0,
+        disappearCanvas.width,
+        disappearCanvas.height
+    );
+
+    dctx.drawImage(img,0,0);
+
+}
+
+function applyKernel(){
+
+    if(!img.src) return;
+
+    pctx.clearRect(
+        0,
+        0,
+        progressCanvas.width,
+        progressCanvas.height
+    );
+
+    resetDisappearCanvas();
+
+    const kernel =
+        getKernel();
+
+    const width =
+        inputCanvas.width;
+
+    const height =
+        inputCanvas.height;
+
+    const src =
+        ictx.getImageData(
+            0,0,width,height
+        );
+
+    const dst =
+        octx.createImageData(
+            width,height
+        );
+
+    for(let y=1;y<height-1;y++){
+
+        for(let x=1;x<width-1;x++){
+
+            for(let c=0;c<3;c++){
+
+                let sum = 0;
+
+                for(let ky=-1;ky<=1;ky++){
+
+                    for(let kx=-1;kx<=1;kx++){
+
+                        const px = x+kx;
+                        const py = y+ky;
+
+                        const index =
+                            (py*width+px)*4+c;
+
+                        sum +=
+                            src.data[index] *
+                            kernel[ky+1][kx+1];
+
+                    }
+
+                }
+
+                const outIndex =
+                    (y*width+x)*4+c;
+
+                dst.data[outIndex] =
+                    Math.min(
+                        255,
+                        Math.max(0,sum)
+                    );
+
+            }
+
+            dst.data[
+                (y*width+x)*4+3
+            ] = 255;
+
+        }
+
+    }
+
+    octx.putImageData(dst,0,0);
+
+    progressiveImage = dst;
+
+}
+
+function eraseOriginalArea(x,y){
+
+    dctx.clearRect(
+        x-1,
+        y-1,
+        3,
+        3
+    );
+
+}
+
+function updateProgressiveOutput(x,y){
+
+    if(!progressiveImage) return;
+
+    const src =
+        progressiveImage.data;
+
+    for(let ky=-1;ky<=1;ky++){
+
+        for(let kx=-1;kx<=1;kx++){
+
+            const px = x+kx;
+            const py = y+ky;
+
+            if(
+                px < 0 ||
+                py < 0 ||
+                px >= progressCanvas.width ||
+                py >= progressCanvas.height
+            ){
+                continue;
+            }
+
+            const index =
+                (py*progressCanvas.width+px)*4;
+
+            const pixel =
+                pctx.createImageData(1,1);
+
+            pixel.data[0] =
+                src[index];
+
+            pixel.data[1] =
+                src[index+1];
+
+            pixel.data[2] =
+                src[index+2];
+
+            pixel.data[3] = 255;
+
+            pctx.putImageData(
+                pixel,
+                px,
+                py
+            );
+
+        }
+
+    }
+
+}
+
+inputCanvas.addEventListener(
+'mousemove',
+e=>{
+
+    if(!img.src) return;
+
+    const rect =
+        inputCanvas.getBoundingClientRect();
+
+    const scaleX =
+        inputCanvas.width /
+        rect.width;
+
+    const scaleY =
+        inputCanvas.height /
+        rect.height;
+
+    const x = Math.floor(
+        (e.clientX - rect.left)
+        * scaleX
+    );
+
+    const y = Math.floor(
+        (e.clientY - rect.top)
+        * scaleY
+    );
+
+    if(
+        x < 1 ||
+        y < 1 ||
+        x >= inputCanvas.width-1 ||
+        y >= inputCanvas.height-1
+    ){
+        return;
+    }
+
+    const pixel =
+        ictx.getImageData(
+            x,y,1,1
+        ).data;
+
+    pixelInfo.innerHTML = `
+
+        Position:
+        (${x}, ${y})
+
+        <br>
+
+        RGB:
+        (${pixel[0]},
+         ${pixel[1]},
+         ${pixel[2]})
+
+    `;
+
+    /* ==================== */
+    /* KERNEL OVERLAY */
+    /* ==================== */
+
+    const pixelWidth =
+        rect.width /
+        inputCanvas.width;
+
+    const pixelHeight =
+        rect.height /
+        inputCanvas.height;
+
+    kernelOverlay.style.display =
+        'block';
+
+    kernelOverlay.style.left =
+        `${(x-1)*pixelWidth}px`;
+
+    kernelOverlay.style.top =
+        `${(y-1)*pixelHeight}px`;
+
+    kernelOverlay.style.width =
+        `${pixelWidth*3}px`;
+
+    kernelOverlay.style.height =
+        `${pixelHeight*3}px`;
+
+    /* ==================== */
+    /* OUTPUT PIXEL */
+    /* ==================== */
+
+    const outRect =
+        progressCanvas.getBoundingClientRect();
+
+    const outScaleX =
+        outRect.width /
+        progressCanvas.width;
+
+    const outScaleY =
+        outRect.height /
+        progressCanvas.height;
+
+    outputOverlay.style.display =
+        'block';
+
+    outputOverlay.style.left =
+        `${x*outScaleX - 9}px`;
+
+    outputOverlay.style.top =
+        `${y*outScaleY - 9}px`;
+
+    /* ==================== */
+
+    eraseOriginalArea(x,y);
+
+    updateProgressiveOutput(x,y);
+
+    updateCalculation(x,y);
+
+});
+
+function updateCalculation(x,y){
+
+    const kernel =
+        getKernel();
+
+    const region =
+        ictx.getImageData(
+            x-1,
+            y-1,
+            3,
+            3
+        ).data;
+
+    calcGrid.innerHTML = '';
+
+    let total = 0;
+
+    for(let row=0;row<3;row++){
+
+        for(let col=0;col<3;col++){
+
+            const index =
+                (row*3+col)*4;
+
+            const pixel =
+                region[index];
+
+            const k =
+                kernel[row][col];
+
+            total += pixel*k;
+
+            const cell =
+                document.createElement('div');
+
+            cell.className =
+                'calc-cell';
+
+            cell.innerHTML = `
+
+                <div class="pixel-value">
+                    ${pixel}
+                </div>
+
+                <div class="kernel-value">
+                    × ${k}
+                </div>
+
+            `;
+
+            calcGrid.appendChild(cell);
+
+        }
+
+    }
+
+    calcResult.innerHTML =
+        `= ${Math.round(total)}`;
+
+}
+
+loadPreset('identity');
+
+</script>
+
+</body>
+</html>
